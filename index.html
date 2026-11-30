@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Justin Endorsement | Rekomendasi Produk Pilihan</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            400: '#fb923c',
+                            500: '#f97316',
+                            600: '#ea580c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar hide for category pills */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Subtle glass & shimmer effects */
+        @keyframes pulse-subtle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .skeleton {
+            animation: pulse-subtle 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-orange-500 selection:text-white min-h-screen flex flex-col">
+
+    <!-- Ambient Background Glow -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-orange-500/15 blur-[120px] rounded-full"></div>
+        <div class="absolute top-1/2 -right-24 w-[300px] h-[300px] bg-indigo-500/10 blur-[120px] rounded-full"></div>
+    </div>
+
+    <!-- Main Container (Mobile-First Bio Width) -->
+    <main class="relative z-10 w-full max-w-xl mx-auto px-4 pt-8 pb-16 flex-1">
+        
+        <!-- Top Utility Bar (Live Status & Refresh) -->
+        <div class="flex items-center justify-between mb-6">
+            <div id="syncBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 border border-slate-800 text-xs font-medium text-slate-300 shadow-sm">
+                <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                <span id="syncText">Menghubungkan Spreadsheet...</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="shareBtn" onclick="copyBioLink()" title="Salin Link Bio" class="p-2 rounded-full bg-slate-900/90 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 active:scale-95 transition">
+                    <i data-lucide="share-2" class="w-4 h-4"></i>
+                </button>
+                <button id="refreshBtn" onclick="loadSpreadsheetData(true)" title="Muat Ulang Data" class="p-2 rounded-full bg-slate-900/90 border border-slate-800 text-slate-300 hover:text-orange-400 hover:border-orange-500/40 active:scale-95 transition">
+                    <i id="refreshIcon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Profile Header -->
+        <header class="text-center mb-7">
+            <div class="relative inline-block mb-4">
+                <div class="w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-orange-500 via-amber-400 to-rose-500 shadow-lg shadow-orange-500/20 mx-auto">
+                    <div class="w-full h-full rounded-full bg-slate-900 flex items-center justify-center overflow-hidden">
+                        <span class="text-3xl font-extrabold bg-gradient-to-br from-orange-400 to-amber-200 bg-clip-text text-transparent">JE</span>
+                    </div>
+                </div>
+                <div class="absolute bottom-0 right-0 bg-blue-500 text-white p-1 rounded-full border-2 border-slate-950 shadow" title="Verified Creator">
+                    <i data-lucide="badge-check" class="w-4 h-4"></i>
+                </div>
+            </div>
+
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-1.5">
+                Justin Endorsement
+            </h1>
+            <p class="text-sm text-slate-400 max-w-md mx-auto leading-relaxed mb-4">
+                Kumpulan racun & rekomendasi barang pilihan terkurasi. Klik produk di bawah untuk langsung menuju link pembelian resmi.
+            </p>
+
+            <!-- Quick Stats Pills -->
+            <div class="flex items-center justify-center gap-2.5 flex-wrap">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-xs font-medium text-slate-300">
+                    <i data-lucide="package" class="w-3.5 h-3.5 text-orange-400"></i>
+                    <span id="totalItemsCount">0</span> Produk
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-xs font-medium text-slate-300">
+                    <i data-lucide="layers" class="w-3.5 h-3.5 text-amber-400"></i>
+                    <span id="totalCategoriesCount">0</span> Kategori
+                </span>
+            </div>
+        </header>
+
+        <!-- Sticky Search & Category Filter Bar -->
+        <div class="sticky top-3 z-30 bg-slate-950/85 backdrop-blur-xl pt-2 pb-3 -mx-4 px-4 border-b border-slate-800/60 mb-6 rounded-b-2xl">
+            <!-- Search Input -->
+            <div class="relative mb-3">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Cari nama barang atau kategori..." 
+                    class="w-full bg-slate-900/95 border border-slate-800 text-sm text-white placeholder-slate-400 rounded-xl pl-10 pr-10 py-3 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition"
+                >
+                <button 
+                    id="clearSearchBtn" 
+                    onclick="clearSearch()" 
+                    class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1"
+                    aria-label="Hapus pencarian"
+                >
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Horizontal Category Pills -->
+            <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                <!-- Pills will be injected dynamically -->
+            </div>
+        </div>
+
+        <!-- Alert / Fallback Info Banner (Shown only if offline/CORS fallback active) -->
+        <div id="fallbackNotice" class="hidden mb-5 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-start gap-2.5">
+            <i data-lucide="wifi-off" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+            <div>
+                <p class="font-semibold text-amber-300">Menampilkan Data Cadangan</p>
+                <p class="text-amber-200/80 mt-0.5">Tidak dapat terhubung ke Google Sheets saat ini. Pastikan koneksi internet aktif lalu tekan tombol refresh di pojok kanan atas.</p>
+            </div>
+        </div>
+
+        <!-- Product Groups Container (Sequential Top-to-Bottom by Jenis) -->
+        <div id="catalogContainer" class="space-y-8">
+            <!-- Loading Skeletons -->
+            <div class="space-y-4">
+                <div class="h-6 w-40 bg-slate-800/80 rounded-lg skeleton"></div>
+                <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 flex items-center gap-3.5 skeleton">
+                    <div class="w-16 h-16 rounded-xl bg-slate-800 shrink-0"></div>
+                    <div class="flex-1 space-y-2">
+                        <div class="h-4 w-3/4 bg-slate-800 rounded"></div>
+                        <div class="h-3 w-1/3 bg-slate-800 rounded"></div>
+                    </div>
+                </div>
+                <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 flex items-center gap-3.5 skeleton">
+                    <div class="w-16 h-16 rounded-xl bg-slate-800 shrink-0"></div>
+                    <div class="flex-1 space-y-2">
+                        <div class="h-4 w-2/3 bg-slate-800 rounded"></div>
+                        <div class="h-3 w-1/4 bg-slate-800 rounded"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty Search State -->
+        <div id="emptyState" class="hidden text-center py-14 px-4 bg-slate-900/50 border border-slate-800/80 rounded-3xl">
+            <div class="w-14 h-14 rounded-2xl bg-slate-800/80 flex items-center justify-center mx-auto mb-3 text-slate-400">
+                <i data-lucide="search-x" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-base font-bold text-white mb-1">Barang tidak ditemukan</h3>
+            <p class="text-xs text-slate-400 mb-4">Coba gunakan kata kunci lain atau pilih kategori "Semua".</p>
+            <button onclick="resetFilters()" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold transition">
+                Reset Filter
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 text-center py-6 px-4 border-t border-slate-900 text-xs text-slate-500">
+        <p>© <span id="yearNow"></span> <span class="text-slate-300 font-semibold">Justin Endorsement</span> • Auto-Synced Catalog</p>
+    </footer>
+
+    <!-- Toast Notification (Replaces alert) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+        <div class="bg-slate-800 border border-slate-700 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toastMessage">Berhasil disalin!</span>
+        </div>
+    </div>
+
+    <script>
+        // URL Google Sheets CSV Publik
+        const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS6aX23crTVc4b330zWjRjDUnL-1fye9CncKpunxTLJM0u8iwX7PADTwtlgqGo0VDDRx79IT0KtcX5E/pub?gid=0&single=true&output=csv";
+
+        // Data fallback jika offline atau gagal memuat CSV
+        const FALLBACK_DATA = [
+            {
+                link: "https://s.shopee.co.id/30ptMUFCev",
+                nama: "silet",
+                jenis: "Alat Prakarya",
+                foto: "https://i.ibb.co.com/WNccCkCB/kmc-20260719-205941.png"
+            }
+        ];
+
+        // State Aplikasi
+        let allProducts = [];
+        let activeCategory = "ALL";
+        let searchQuery = "";
+
+        // Inisialisasi Icon & Tahun
+        document.getElementById("yearNow").textContent = new Date().getFullYear();
+        lucide.createIcons();
+
+        /**
+         * Parser CSV Akurat (Mendukung tanda kutip ganda, koma di dalam teks, dan baris baru)
+         */
+        function parseCSV(csvText) {
+            const rows = [];
+            let currentRow = [];
+            let currentVal = "";
+            let insideQuotes = false;
+
+            for (let i = 0; i < csvText.length; i++) {
+                const char = csvText[i];
+                const nextChar = csvText[i + 1];
+
+                if (char === '"') {
+                    if (insideQuotes && nextChar === '"') {
+                        currentVal += '"';
+                        i++; // Skip escaped quote
+                    } else {
+                        insideQuotes = !insideQuotes;
+                    }
+                } else if (char === ',' && !insideQuotes) {
+                    currentRow.push(currentVal.trim());
+                    currentVal = "";
+                } else if ((char === '\r' || char === '\n') && !insideQuotes) {
+                    if (char === '\r' && nextChar === '\n') {
+                        i++;
+                    }
+                    currentRow.push(currentVal.trim());
+                    if (currentRow.some(cell => cell !== "")) {
+                        rows.push(currentRow);
+                    }
+                    currentRow = [];
+                    currentVal = "";
+                } else {
+                    currentVal += char;
+                }
+            }
+
+            if (currentVal !== "" || currentRow.length > 0) {
+                currentRow.push(currentVal.trim());
+                if (currentRow.some(cell => cell !== "")) {
+                    rows.push(currentRow);
+                }
+            }
+
+            if (rows.length < 2) return [];
+
+            // Deteksi indeks kolom secara dinamis dari baris header (Link Jualan, Nama, Jenis, Foto)
+            const headers = rows[0].map(h => h.toLowerCase().trim());
+            const idxLink = headers.findIndex(h => h.includes("link"));
+            const idxNama = headers.findIndex(h => h.includes("nama"));
+            const idxJenis = headers.findIndex(h => h.includes("jenis") || h.includes("kategori"));
+            const idxFoto = headers.findIndex(h => h.includes("foto") || h.includes("gambar") || h.includes("image"));
+
+            const linkCol = idxLink !== -1 ? idxLink : 0;
+            const namaCol = idxNama !== -1 ? idxNama : 1;
+            const jenisCol = idxJenis !== -1 ? idxJenis : 2;
+            const fotoCol = idxFoto !== -1 ? idxFoto : 3;
+
+            const parsedItems = [];
+            for (let r = 1; r < rows.length; r++) {
+                const row = rows[r];
+                const link = (row[linkCol] || "").trim();
+                const nama = (row[namaCol] || "").trim();
+                const jenis = (row[jenisCol] || "Lainnya").trim() || "Lainnya";
+                const foto = (row[fotoCol] || "").trim();
+
+                // Abaikan baris kosong yang tidak punya nama maupun link
+                if (!nama && !link) continue;
+
+                parsedItems.push({
+                    link: link || "#",
+                    nama: nama || "Produk Tanpa Nama",
+                    jenis: jenis,
+                    foto: foto
+                });
+            }
+
+            return parsedItems;
+        }
+
+        /**
+         * Mengelompokkan produk berdasarkan 'Jenis' secara berurutan dari atas ke bawah
+         * Menggunakan Map agar urutan kemunculan pertama kategori di spreadsheet tetap terjaga!
+         */
+        function groupProductsByJenis(items) {
+            const groupedMap = new Map();
+
+            items.forEach(item => {
+                // Normalisasi kunci perbandingan agar tidak duplikat karena beda huruf besar/kecil/spasi
+                const key = item.jenis.trim().toLowerCase();
+                if (!groupedMap.has(key)) {
+                    groupedMap.set(key, {
+                        categoryTitle: item.jenis.trim(), // Simpan format penulisan pertama dari spreadsheet
+                        items: []
+                    });
+                }
+                groupedMap.get(key).items.push(item);
+            });
+
+            return Array.from(groupedMap.values());
+        }
+
+        /**
+         * Mengambil data live dari Google Sheets CSV
+         */
+        async function loadSpreadsheetData(isManualRefresh = false) {
+            const syncDot = document.getElementById("syncDot");
+            const syncText = document.getElementById("syncText");
+            const refreshIcon = document.getElementById("refreshIcon");
+            const fallbackNotice = document.getElementById("fallbackNotice");
+
+            // Status Loading
+            syncDot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
+            syncText.textContent = "Menyinkronkan data...";
+            if (refreshIcon) refreshIcon.classList.add("animate-spin");
+
+            try {
+                // Tambahkan cache-buster agar selalu mendapat data terbaru dari Google Sheets
+                const fetchUrl = `${SHEET_CSV_URL}&_t=${Date.now()}`;
+                const response = await fetch(fetchUrl, { cache: "no-store" });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP Error: ${response.status}`);
+                }
+
+                const csvText = await response.text();
+                const items = parseCSV(csvText);
+
+                if (items.length === 0) {
+                    throw new Error("CSV kosong atau format tidak sesuai");
+                }
+
+                allProducts = items;
+                fallbackNotice.classList.add("hidden");
+
+                // Update indikator sukses
+                syncDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+                syncText.textContent = "Live • Tersinkronisasi";
+
+                if (isManualRefresh) {
+                    showToast("Data berhasil diperbarui dari Spreadsheet!");
+                }
+            } catch (error) {
+                console.warn("Gagal mengambil data live CSV, menggunakan fallback:", error);
+                allProducts = [...FALLBACK_DATA];
+                fallbackNotice.classList.remove("hidden");
+
+                syncDot.className = "w-2 h-2 rounded-full bg-rose-400";
+                syncText.textContent = "Mode Offline / Cadangan";
+
+                if (isManualRefresh) {
+                    showToast("Gagal menyinkronkan, menampilkan data cadangan.");
+                }
+            } finally {
+                if (refreshIcon) refreshIcon.classList.remove("animate-spin");
+                renderApp();
+            }
+        }
+
+        /**
+         * Render seluruh UI (Statistik, Tab Kategori, dan Daftar Kelompok Produk)
+         */
+        function renderApp() {
+            const groupedAll = groupProductsByJenis(allProducts);
+
+            // Update Statistik Header
+            document.getElementById("totalItemsCount").textContent = allProducts.length;
+            document.getElementById("totalCategoriesCount").textContent = groupedAll.length;
+
+            // Pastikan activeCategory masih valid
+            if (activeCategory !== "ALL" && !groupedAll.some(g => g.categoryTitle.toLowerCase() === activeCategory.toLowerCase())) {
+                activeCategory = "ALL";
+            }
+
+            renderCategoryTabs(groupedAll);
+            renderCatalogGroups();
+        }
+
+        /**
+         * Render Navigasi Pill Kategori
+         */
+        function renderCategoryTabs(groupedAll) {
+            const tabsContainer = document.getElementById("categoryTabs");
+            tabsContainer.innerHTML = "";
+
+            // Pill "Semua"
+            const allBtn = document.createElement("button");
+            const isAllActive = activeCategory === "ALL";
+            allBtn.className = `shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                isAllActive
+                    ? "bg-orange-500 text-white shadow-md shadow-orange-500/25"
+                    : "bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700 hover:text-white"
+            }`;
+            allBtn.textContent = `Semua (${allProducts.length})`;
+            allBtn.onclick = () => {
+                activeCategory = "ALL";
+                renderApp();
+            };
+            tabsContainer.appendChild(allBtn);
+
+            // Pill per Jenis (Urut sesuai kemunculan di spreadsheet)
+            groupedAll.forEach(group => {
+                const isActive = activeCategory.toLowerCase() === group.categoryTitle.toLowerCase();
+                const btn = document.createElement("button");
+                btn.className = `shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                    isActive
+                        ? "bg-orange-500 text-white shadow-md shadow-orange-500/25"
+                        : "bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700 hover:text-white"
+                }`;
+                btn.textContent = `${group.categoryTitle} (${group.items.length})`;
+                btn.onclick = () => {
+                    activeCategory = group.categoryTitle;
+                    renderApp();
+                };
+                tabsContainer.appendChild(btn);
+            });
+        }
+
+        /**
+         * Render Daftar Barang yang Mengelompok Otomatis Sesuai Jenis dari Atas ke Bawah
+         */
+        function renderCatalogGroups() {
+            const container = document.getElementById("catalogContainer");
+            const emptyState = document.getElementById("emptyState");
+
+            // Filter berdasarkan pencarian & kategori terpilih
+            const query = searchQuery.toLowerCase().trim();
+            const filteredProducts = allProducts.filter(item => {
+                const matchesCategory = activeCategory === "ALL" || item.jenis.toLowerCase() === activeCategory.toLowerCase();
+                const matchesSearch = !query || 
+                    item.nama.toLowerCase().includes(query) || 
+                    item.jenis.toLowerCase().includes(query);
+                return matchesCategory && matchesSearch;
+            });
+
+            if (filteredProducts.length === 0) {
+                container.innerHTML = "";
+                emptyState.classList.remove("hidden");
+                return;
+            }
+
+            emptyState.classList.add("hidden");
+
+            // Kelompokkan hasil filter berdasarkan Jenis dari atas ke bawah
+            const groupedFiltered = groupProductsByJenis(filteredProducts);
+
+            container.innerHTML = groupedFiltered.map((group, groupIdx) => {
+                const safePlaceholderText = encodeURIComponent(group.categoryTitle.slice(0, 12));
+                const fallbackImg = `https://placehold.co/160x160/1e293b/fb923c?text=${safePlaceholderText}`;
+
+                const cardsHTML = group.items.map((item, itemIdx) => {
+                    const validImg = item.foto && item.foto.startsWith("http") ? item.foto : fallbackImg;
+                    const validLink = item.link && item.link.startsWith("http") ? item.link : `https://${item.link}`;
+
+                    return `
+                        <a 
+                            href="${escapeHTML(validLink)}" 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            class="group relative flex items-center gap-3.5 p-3 rounded-2xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800/90 hover:border-orange-500/50 shadow-sm hover:shadow-lg hover:shadow-orange-500/10 transition-all duration-200 active:scale-[0.99]"
+                        >
+                            <!-- Number Badge -->
+                            <div class="w-6 h-6 rounded-lg bg-slate-800/90 text-slate-400 group-hover:bg-orange-500/20 group-hover:text-orange-400 text-[11px] font-bold flex items-center justify-center shrink-0 transition">
+                                ${itemIdx + 1}
+                            </div>
+
+                            <!-- Product Thumbnail -->
+                            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-slate-800 overflow-hidden shrink-0 border border-slate-700/60 relative">
+                                <img 
+                                    src="${escapeHTML(validImg)}" 
+                                    alt="${escapeHTML(item.nama)}"
+                                    loading="lazy"
+                                    onerror="this.onerror=null; this.src='${fallbackImg}';"
+                                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                >
+                            </div>
+
+                            <!-- Product Info -->
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-1.5 mb-1">
+                                    <span class="inline-block px-2 py-0.5 rounded-md bg-orange-500/10 border border-orange-500/20 text-[10px] font-semibold text-orange-400 truncate max-w-[160px]">
+                                        ${escapeHTML(item.jenis)}
+                                    </span>
+                                </div>
+                                <h3 class="text-sm sm:text-base font-bold text-slate-100 group-hover:text-white line-clamp-2 leading-snug capitalize">
+                                    ${escapeHTML(item.nama)}
+                                </h3>
+                                <p class="text-[11px] text-slate-400 group-hover:text-orange-300 mt-1 flex items-center gap-1 transition">
+                                    <span>Beli Sekarang</span>
+                                    <i data-lucide="arrow-up-right" class="w-3 h-3"></i>
+                                </p>
+                            </div>
+
+                            <!-- Action Arrow Button -->
+                            <div class="w-9 h-9 rounded-xl bg-slate-800 group-hover:bg-orange-500 text-slate-300 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                                <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                            </div>
+                        </a>
+                    `;
+                }).join("");
+
+                return `
+                    <section class="scroll-mt-32" aria-label="Kategori ${escapeHTML(group.categoryTitle)}">
+                        <!-- Category Section Header -->
+                        <div class="flex items-center justify-between mb-3 px-1">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-1.5 h-5 rounded-full bg-gradient-to-b from-orange-400 to-amber-500"></span>
+                                <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">
+                                    ${escapeHTML(group.categoryTitle)}
+                                </h2>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-800 text-[11px] font-semibold text-slate-400">
+                                ${group.items.length} item
+                            </span>
+                        </div>
+
+                        <!-- Vertical List of Items in this Category -->
+                        <div class="flex flex-col gap-3">
+                            ${cardsHTML}
+                        </div>
+                    </section>
+                `;
+            }).join("");
+
+            // Re-render icons untuk elemen yang baru dibuat
+            lucide.createIcons();
+        }
+
+        /**
+         * Event Listeners untuk Search Input
+         */
+        const searchInput = document.getElementById("searchInput");
+        const clearSearchBtn = document.getElementById("clearSearchBtn");
+
+        searchInput.addEventListener("input", (e) => {
+            searchQuery = e.target.value;
+            if (searchQuery.length > 0) {
+                clearSearchBtn.classList.remove("hidden");
+            } else {
+                clearSearchBtn.classList.add("hidden");
+            }
+            renderCatalogGroups();
+        });
+
+        function clearSearch() {
+            searchQuery = "";
+            searchInput.value = "";
+            clearSearchBtn.classList.add("hidden");
+            renderCatalogGroups();
+        }
+
+        function resetFilters() {
+            activeCategory = "ALL";
+            clearSearch();
+            renderApp();
+        }
+
+        /**
+         * Helper XSS Escape
+         */
+        function escapeHTML(str) {
+            if (!str) return "";
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        /**
+         * Copy Link Bio ke Clipboard (menggunakan execCommand untuk kompatibilitas iframe)
+         */
+        function copyBioLink() {
+            const tempInput = document.createElement("input");
+            tempInput.value = window.location.href;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand("copy");
+                showToast("Link bio berhasil disalin!");
+            } catch (err) {
+                showToast("Gagal menyalin link.");
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        /**
+         * Menampilkan Toast Notifikasi
+         */
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            const toastMessage = document.getElementById("toastMessage");
+            toastMessage.textContent = message;
+
+            toast.classList.remove("opacity-0", "translate-y-3");
+            toast.classList.add("opacity-100", "translate-y-0");
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove("opacity-100", "translate-y-0");
+                toast.classList.add("opacity-0", "translate-y-3");
+            }, 2600);
+        }
+
+        // Muat data saat halaman selesai dibuka
+        window.addEventListener("DOMContentLoaded", () => {
+            loadSpreadsheetData(false);
+        });
+    </script>
+</body>
+</html>
